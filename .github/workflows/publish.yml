@@ -28,6 +28,8 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4.4.3
+        with:
+          cache-disabled: true
 
       - name: Extract version from Gradle
         id: version
@@ -47,25 +49,14 @@ jobs:
         run: ./gradlew buildPlugin -s
 
       - name: Create GitHub Release
-        id: create_release
-        uses: actions/create-release@v1.1.4
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ github.ref_name }}            # use the pushed tag (e.g., v0.0.2)
-          release_name: ${{ steps.version.outputs.version }}
-          draft: false
-          prerelease: false
-
-      - name: Upload Plugin ZIP
-        uses: actions/upload-release-asset@v1.0.2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: build/distributions/mdxdaemon-ide-plugin-${{ steps.version.outputs.version }}.zip
-          asset_name: mdxdaemon-ide-plugin-${{ steps.version.outputs.version }}.zip
-          asset_content_type: application/zip
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}            # use the pushed tag (e.g., v0.0.2)
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$TAG" \
+            "build/distributions/mdxdaemon-ide-plugin-${VERSION}.zip" \
+            --title "$VERSION" --verify-tag
 
       - name: Publish to JetBrains Marketplace
         run: ./gradlew publishPlugin -s
